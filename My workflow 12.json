@@ -1,0 +1,228 @@
+{
+  "name": "My workflow 12",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -560,
+        -160
+      ],
+      "id": "b420d8e1-95f2-414d-b455-a4f8a8ace66f",
+      "name": "When chat message received",
+      "webhookId": "bda7c9c7-fae9-4b07-b0ac-5a99ace7addc"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5",
+          "mode": "list",
+          "cachedResultName": "GPT-5"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=CHAT HISTORY:\n {{ $json.message }}"
+            },
+            {
+              "content": "={{ $('When chat message received').item.json.chatInput }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "instructions": "ВСЕГДА ИСПОЛЬЗУЙ ТУЛЫ по возможности параллельно\n \"parallel_tool_calls\": true",
+          "parallelToolCalls": true,
+          "textFormat": {
+            "textOptions": {
+              "type": "json_schema",
+              "name": "answer",
+              "schema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"answer\": {\n      \"type\": \"string\",\n      \"description\": \"The model's answer.\"\n    },\n    \"response_id\": {\n      \"type\": \"string\",\n      \"description\": \"An optional ID you include in the output.\"\n    }\n  },\n  \"required\": [\"answer\", \"response_id\"],\n  \"additionalProperties\": false\n}\n"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        -160
+      ],
+      "id": "011069e6-1619-49eb-a125-149e8f820c0f",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "4Hyy62lHGp6Iexmc",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "JjEEFEOht4M5j7Ut",
+          "mode": "list",
+          "cachedResultName": "responses",
+          "cachedResultUrl": "/projects/BPipPpsIAK41RpkG/datatables/JjEEFEOht4M5j7Ut"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When chat message received').item.json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $('When chat message received').item.json.sessionId }}",
+            "message": "={{ $('Get row(s)').item.json.message }}\nuser -  {{ $('When chat message received').item.json.chatInput }}\nAI - {{ $json.output[0].content[0].text.answer }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -160
+      ],
+      "id": "29a10c76-a51e-4429-ae52-3e0cd022e74a",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "JjEEFEOht4M5j7Ut",
+          "mode": "list",
+          "cachedResultName": "responses",
+          "cachedResultUrl": "/projects/BPipPpsIAK41RpkG/datatables/JjEEFEOht4M5j7Ut"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -160
+      ],
+      "id": "c6e95007-006b-4cbb-8466-cb396297434a",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Message a model').first().json.output[0].content[0].text; // simplified output\nreturn [\n  {\n    json: {\n      answer: data.answer\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -160
+      ],
+      "id": "ef2623f8-4be3-4d71-843d-2589297f36fd",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6d3e3491-3204-4c6a-bfb3-9eec032dd83b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aff6233ea1a957f14a29dfbff3b08f776f10dd895024c1773cc4b009bd2f2c86"
+  },
+  "id": "66lo2mwzAijT0zxc",
+  "tags": []
+}
